@@ -1039,12 +1039,11 @@ export async function screen({ state }) {
       onSubmitted: "buscar",
     },
     // Las pestañas. `Chips` es una entrada: su valor vive en state.inputs.tab y onChanged avisa del cambio,
-    // así que la pantalla se redibuja con las filas de la sección elegida.
+    // así que la pantalla se redibuja con las filas de la sección elegida. Sin etiqueta: el chip ya se
+    // explica solo y una línea menos es una línea menos antes del contenido.
     {
       type: "Chips",
       key: "tab",
-      labelText: "Secci\u00f3n",
-      labelTextEn: "Section",
       onChanged: "tab",
       options: [
         { value: "all", label: "Todo", labelEn: "All" },
@@ -1056,12 +1055,6 @@ export async function screen({ state }) {
   const tab = String(s.tab || (s.inputs && s.inputs.tab) || "all");
 
   if (!q) {
-    children.push({
-      type: "Text",
-      text: "Escribe un t\u00edtulo y pulsa Enter, o baja para recorrer el cat\u00e1logo.",
-      textEn: "Type a title and press Enter, or scroll down through the catalogue.",
-      style: "caption",
-    });
     // El catálogo en raíles, con el tamaño que la sección no deja elegir: `size` medium en el celular y
     // large en la TV. Son las mismas filas del Inicio, con su "Ver más" (`ref`). La pestaña filtra por tipo
     // según lo que traen sus propios ítems. Si TMDB falla, la pantalla sigue con el campo y el aviso.
@@ -1074,6 +1067,16 @@ export async function screen({ state }) {
     const quiere = tab === "movies" ? "movie" : tab === "series" ? "series" : null;
     if (quiere) {
       rows = rows.filter((r) => r.items.some((i) => i.kind === quiere));
+    }
+    // Un destacado arriba, como el de cualquier catálogo: el primer título de la primera fila, con su
+    // panorama. El kit descarta el nodo si algún campo no encaja, así que no rompe nada.
+    const portada = rows.length && rows[0].items.length ? rows[0].items[0] : null;
+    if (portada) {
+      const hero = { type: "heroCard", title: portada.title };
+      if (portada.overview) hero.text = String(portada.overview).slice(0, 200);
+      if (portada.backdrop) hero.image = portada.backdrop;
+      else if (portada.poster) hero.image = portada.poster;
+      children.push(hero);
     }
     for (const row of rows) {
       const list = quiere ? row.items.filter((i) => i.kind === quiere) : row.items;
