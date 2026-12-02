@@ -1061,6 +1061,14 @@ export async function screen({ state }) {
     };
     rail(pelis, "movie", "Pel\u00edculas en tendencia", "Trending movies");
     rail(series, "tv", "Series en tendencia", "Trending shows");
+    // El acceso directo al lanzador (Kino 0.9.94; aditivo, un Kino anterior lo ignora): fija PosterX en la
+    // pantalla de inicio del celular, y la persona confirma en el diálogo de Android.
+    children.push({
+      type: "ElevatedButton",
+      labelText: "Fijar PosterX en el inicio",
+      labelTextEn: "Pin PosterX to home",
+      onPressed: { go: { addShortcut: true } },
+    });
   } else if (!items.length) {
     children.push({
       type: "Text",
