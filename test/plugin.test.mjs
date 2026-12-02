@@ -176,7 +176,7 @@ test("el manifiesto es el que Kino instala", async () => {
   // La entrada del plugin abre el CATALOGO (la seccion), no la pantalla: el icono de la rejilla de plugins tiene
 // que llevar a las filas con sus pestanas, como el de cualquier otra fuente. Se probo con "both" y abria la
   // busqueda, dejando el catalogo sin entrada (reporte con capturas). La pantalla se abre desde los ajustes.
-  assert.deepEqual(manifest.screen, { label: "Buscar", labelEn: "Search", opensFrom: ["settings"] });
+  assert.deepEqual(manifest.screen, { label: "Cat\u00e1logo", labelEn: "Catalogue", icon: "home", menuOpens: "both", opensFrom: ["menu", "settings"] });
   // Un solo host: TMDB va por kino.tmdb, que no necesita declararlo.
   // Los dos servidores van declarados: así la persona los elige de una lista y ninguno necesita un
   // ajuste de tipo `url` escrito a mano.

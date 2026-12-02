@@ -1,7 +1,7 @@
 {
   "id": "rpdb-catalog",
   "name": "PosterX",
-  "version": "1.43.0",
+  "version": "1.44.0",
   "apiVersion": 21,
   "entry": "plugin.js",
   "catalogOnly": true,
@@ -341,15 +341,18 @@
     }
   ],
   "screen": {
-    "label": "Buscar",
-    "labelEn": "Search",
+    "label": "Cat\u00e1logo",
+    "labelEn": "Catalogue",
+    "icon": "home",
+    "menuOpens": "both",
     "opensFrom": [
+      "menu",
       "settings"
     ]
   },
   "signature": {
     "authorKey": "0c26eaddab6e3aa1e91fd8d616159b2f1c694935e1111b96223918b03926d2d1",
-    "value": "cf1704f3821476fef051304216d21bd251c9108f8e27ab3528d89ea767e896fd55547ba13136dce190cc53653318b6437bd769deaed82f14468df488095cf702"
+    "value": "e4398d903a8e4441a2948ceb945a43347132d4b9094a6fd7cb525232d0a0dc9656d1c1bf8fd62ce4fb73d3d616633b7074e61675fbf862b60f9debdc78239b06"
   },
   "enhancements": {
     "35": {
