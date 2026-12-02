@@ -1038,23 +1038,42 @@ export async function screen({ state }) {
       labelTextEn: "Search the catalogue",
       onSubmitted: "buscar",
     },
-    // Las pestañas. `Chips` es una entrada: su valor vive en state.inputs.tab y onChanged avisa del cambio,
-    // así que la pantalla se redibuja con las filas de la sección elegida. Sin etiqueta: el chip ya se
-    // explica solo y una línea menos es una línea menos antes del contenido.
-    {
-      type: "Chips",
-      key: "tab",
-      onChanged: "tab",
-      options: [
-        { value: "all", label: "Todo", labelEn: "All" },
-        { value: "movies", label: "Pel\u00edculas", labelEn: "Movies" },
-        { value: "series", label: "Series", labelEn: "Series" },
-      ],
-    },
   ];
   const tab = String(s.tab || (s.inputs && s.inputs.tab) || "all");
 
-  if (!q) {
+  if (tab === "genres") {
+    // La cuarta pestaña: los doce géneros como chips, y debajo la rejilla del elegido. Los mosaicos de la
+    // sección ya traen su `ref` al `/discover` correcto (películas y series usan ids de género distintos),
+    // así que se pregunta `browse` por esa ref en vez de rehacer el mapa.
+    let tiles = [];
+    try {
+      // `section()` devuelve `{ tabs, tab, hero, rows }`: los mosaicos de géneros son los ítems de la
+      // primera fila de esa pestaña, no la respuesta entera.
+      const sec = await section({ tab: "generos" });
+      const fila = sec && Array.isArray(sec.rows) ? sec.rows[0] : null;
+      tiles = fila && Array.isArray(fila.items) ? fila.items : [];
+    } catch (e) {
+      log("la pantalla no pudo armar los g\u00e9neros: " + (e && e.message ? e.message : e));
+    }
+    children.push({
+      type: "Chips",
+      key: "genre",
+      onChanged: "genre",
+      options: tiles.map((t) => ({ value: t.id, label: String(t.title).slice(0, 40) })),
+    });
+    const elegido = tiles.find((t) => t.id === String(s.genre || "")) || tiles[0];
+    if (elegido && elegido.ref) {
+      try {
+        const pagina = await browse(elegido.ref, null);
+        const lista = Array.isArray(pagina) ? pagina : (pagina && pagina.items) || [];
+        if (lista.length) {
+          children.push({ type: "titleGrid", columns: { compact: 3, expanded: 4 }, items: lista });
+        }
+      } catch (e) {
+        log("la pantalla no pudo abrir el g\u00e9nero: " + (e && e.message ? e.message : e));
+      }
+    }
+  } else if (!q) {
     // El catálogo en raíles, con el tamaño que la sección no deja elegir: `size` medium en el celular y
     // large en la TV. Son las mismas filas del Inicio, con su "Ver más" (`ref`). La pestaña filtra por tipo
     // según lo que traen sus propios ítems. Si TMDB falla, la pantalla sigue con el campo y el aviso.
@@ -1064,19 +1083,38 @@ export async function screen({ state }) {
     } catch (e) {
       log("la pantalla no pudo armar las filas: " + (e && e.message ? e.message : e));
     }
+    // El orden en la pantalla es NUESTRO. En el Inicio las filas temáticas van primero porque allí Kino decide
+    // el tipo de un título por la primera fila en que aparece; aquí eso no aplica, así que manda el interés:
+    // tendencias y mejor valoradas arriba, y lo temático después.
+    const ORDEN_PANTALLA = [
+      "rpdb-trend-movies", "rpdb-trend-shows", "rpdb-top-movies", "rpdb-top-shows",
+      "rpdb-cinema", "rpdb-on-air", "rpdb-upcoming",
+      "rpdb-latam", "rpdb-classics",
+      "rpdb-anime", "rpdb-docs", "rpdb-kids", "rpdb-doramas",
+    ];
+    const peso = (r) => { const i = ORDEN_PANTALLA.indexOf(r.id); return i === -1 ? ORDEN_PANTALLA.length : i; };
+    rows = rows.slice().sort((a, b) => peso(a) - peso(b));
     const quiere = tab === "movies" ? "movie" : tab === "series" ? "series" : null;
     if (quiere) {
       rows = rows.filter((r) => r.items.some((i) => i.kind === quiere));
     }
-    // Un destacado arriba, como el de cualquier catálogo: el primer título de la primera fila, con su
-    // panorama. El kit descarta el nodo si algún campo no encaja, así que no rompe nada.
-    const portada = rows.length && rows[0].items.length ? rows[0].items[0] : null;
-    if (portada) {
-      const hero = { type: "heroCard", title: portada.title };
-      if (portada.overview) hero.text = String(portada.overview).slice(0, 200);
-      if (portada.backdrop) hero.image = portada.backdrop;
-      else if (portada.poster) hero.image = portada.poster;
-      children.push(hero);
+    // El destacado: cinco portadas en un `PageView`, que es lo que dibuja los puntos de página debajo (son
+    // de Kino, no del héroe). `autoPlayMs` lo pasa solo cada siete segundos, como el de cualquier catálogo, y
+    // se detiene mientras alguien lo toca o lo enfoca; `h` le pone un alto fijo para que no se coma la
+    // pantalla y los raíles se vean sin bajar.
+    const destacados = rows.map((r) => r.items[0]).filter(Boolean).slice(0, 5);
+    if (destacados.length) {
+      children.push({
+        type: "PageView",
+        autoPlayMs: 7000,
+        children: destacados.map((it) => {
+          const hero = { type: "heroCard", title: it.title, h: 240 };
+          if (it.overview) hero.text = String(it.overview).slice(0, 160);
+          if (it.backdrop) hero.image = it.backdrop;
+          else if (it.poster) hero.image = it.poster;
+          return hero;
+        }),
+      });
     }
     for (const row of rows) {
       const list = quiere ? row.items.filter((i) => i.kind === quiere) : row.items;
@@ -1124,17 +1162,32 @@ export async function screen({ state }) {
     children.push(grid);
   }
 
-  // El cuerpo va dentro de un `SingleChildScrollView`: una `Column` sola recorta lo que no cabe y no deja
-  // bajar, que es lo que pasaba con los trece raíles.
+  // La barra: las pestañas van COMO TÍTULO, en la fila de la barra y a la izquierda de las acciones, que es
+  // lo que deja `AppBar.title` ("un string o cualquier nodo"). Se hace con una Row de botones porque es lo
+  // que el contrato verifica; el cuerpo empieza directamente con el buscador. El cuerpo va dentro de un
+  // `SingleChildScrollView`: una `Column` sola recorta lo que no cabe y no deja bajar.
+  const tabBoton = (value, label, labelEn) => ({
+    type: "ElevatedButton",
+    labelText: label,
+    labelTextEn: labelEn,
+    onPressed: { event: "tab", arg: value },
+  });
   return {
     type: "Scaffold",
     appBar: {
       type: "AppBar",
       mergeWithKinoBar: true,
       dense: true,
-      title: "PosterX",
-      titleEn: "PosterX",
       leading: { type: "IconButton", icon: "close", labelText: "Cerrar", labelTextEn: "Close", onPressed: { close: true } },
+      title: {
+        type: "Row",
+        children: [
+          tabBoton("all", "Todo", "All"),
+          tabBoton("movies", "Pel\u00edculas", "Movies"),
+          tabBoton("series", "Series", "Series"),
+
+        ],
+      },
     },
     body: {
       type: "SingleChildScrollView",
@@ -1147,11 +1200,13 @@ export async function screen({ state }) {
 
 // Kino manda aquí cada evento de la pantalla; el valor de los campos llega en `state.inputs`, por su key.
 // Devolver `{ state }` lo mezcla y hace que Kino vuelva a llamar a screen(); `{ toast }` solo avisa.
-export async function screenEvent({ name, state, value }) {
-  // Las pestañas: el valor nuevo llega en `value`, y hay que DEVOLVER estado. Kino solo vuelve a llamar a
-  // screen() cuando la respuesta cambia algo; devolver null dejaba el catálogo igual aunque la pestaña
-  // cambiara de color.
-  if (name === "tab") return { state: { tab: String(value || "all") } };
+export async function screenEvent({ name, state, arg, value }) {
+  // Las pestañas: ahora son botones de la barra y la pestaña viaja en el `arg` del evento (o en `value` si
+  // viniera de un campo). Hay que DEVOLVER estado: Kino solo vuelve a llamar a screen() cuando la respuesta
+  // cambia algo; devolver null dejaba el catálogo igual aunque la pestaña cambiara.
+  if (name === "tab") return { state: { tab: String(arg || value || "all") } };
+  // El chip de género de la cuarta pestaña: mismo trato, devolver estado para que Kino redibuje.
+  if (name === "genre") return { state: { genre: String(arg || value || "") } };
   if (name !== "buscar" && name !== "mas") return null;
   const es = appLang() !== "en-US";
   const s = state && typeof state === "object" ? state : {};

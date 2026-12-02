@@ -625,9 +625,9 @@ test("las pestañas de la pantalla filtran por tipo", async () => {
   setKino({ config: { key: KEY, service: "openposterdb" }, fetchImpl: okFetch });
 
   const todo = await plugin.screen({ state: {} });
-  const chips = bodyOf(todo).find((c) => c.type === "Chips");
-  assert.ok(chips, "las pestañas tienen que estar");
-  assert.deepEqual(chips.options.map((o) => o.value), ["all", "movies", "series"]);
+  const botones = (todo.appBar && todo.appBar.title && todo.appBar.title.children) || [];
+  assert.equal(botones.length, 3, "las pestañas en la barra");
+  assert.deepEqual(botones.map((b) => b.onPressed && b.onPressed.arg), ["all", "movies", "series"]);
 
   // Series: todos los raíles, solo series.
   const conSeries = await plugin.screen({ state: { inputs: { tab: "series" } } });
@@ -643,7 +643,7 @@ test("las pestañas de la pantalla filtran por tipo", async () => {
 
   // Y con una búsqueda escrita, la rejilla sustituye a los raíles: las pestañas siguen arriba.
   const conTexto = await plugin.screen({ state: { inputs: { q: "matrix" }, results: [{ id: "m1", title: "X", kind: "movie", ref: "{}", poster: "https://openposterdb.com/x.jpg" }] } });
-  assert.ok(bodyOf(conTexto).some((c) => c.type === "Chips"), "las pestañas no se van");
+  assert.ok(conTexto.appBar && conTexto.appBar.title, "las pestañas no se van");
   assert.ok(bodyOf(conTexto).some((c) => c.type === "titleGrid"), "y sale la rejilla");
 });
 
