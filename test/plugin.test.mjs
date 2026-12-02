@@ -612,6 +612,14 @@ test("resolve() falla con not_found y una frase en el idioma de la persona", asy
   await assert.rejects(() => plugin.resolve("x"), (e) => e.code === "not_found" && /plays nothing/.test(e.userMessage));
 });
 
+test("la pestaña devuelve estado, que es lo que hace redibujar a Kino", async () => {
+  const plugin = await freshPlugin();
+  setKino({ config: { key: KEY, service: "openposterdb" }, fetchImpl: okFetch });
+  const r = await plugin.screenEvent({ name: "tab", state: {}, value: "series" });
+  assert.deepEqual(r, { state: { tab: "series" } }, "devolver el estado es lo que redibuja");
+  const otra = await plugin.screenEvent({ name: "tab", state: {}, value: "movies" });
+  assert.deepEqual(otra, { state: { tab: "movies" } });
+});
 test("las pestañas de la pantalla filtran por tipo", async () => {
   const plugin = await freshPlugin();
   setKino({ config: { key: KEY, service: "openposterdb" }, fetchImpl: okFetch });

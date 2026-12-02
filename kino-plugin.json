@@ -1,7 +1,7 @@
 {
   "id": "rpdb-catalog",
   "name": "PosterX",
-  "version": "1.46.0",
+  "version": "1.47.0",
   "apiVersion": 21,
   "entry": "plugin.js",
   "catalogOnly": true,
@@ -352,7 +352,7 @@
   },
   "signature": {
     "authorKey": "0c26eaddab6e3aa1e91fd8d616159b2f1c694935e1111b96223918b03926d2d1",
-    "value": "e3c42e94ae7c4d6265f8dbbf40e10b5d6cae15e2581e972261824505ebfc1908d7ee3aa8940a4dced4273cbdb1ada8709e119a179f95024bc24f175c47570401"
+    "value": "2ea0d267e7cf11597f922871f7878eefd5f6a9f0af482e76cebd703cca5db41008f43750d487be5142e9fe2657274c1c1990ee93ac0dc6bdbbb3ba2ff2b3e406"
   },
   "enhancements": {
     "35": {

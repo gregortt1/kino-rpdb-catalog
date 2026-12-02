@@ -1053,7 +1053,7 @@ export async function screen({ state }) {
       ],
     },
   ];
-  const tab = String((s.inputs && s.inputs.tab) || "all");
+  const tab = String(s.tab || (s.inputs && s.inputs.tab) || "all");
 
   if (!q) {
     children.push({
@@ -1144,7 +1144,11 @@ export async function screen({ state }) {
 
 // Kino manda aquí cada evento de la pantalla; el valor de los campos llega en `state.inputs`, por su key.
 // Devolver `{ state }` lo mezcla y hace que Kino vuelva a llamar a screen(); `{ toast }` solo avisa.
-export async function screenEvent({ name, state }) {
+export async function screenEvent({ name, state, value }) {
+  // Las pestañas: el valor nuevo llega en `value`, y hay que DEVOLVER estado. Kino solo vuelve a llamar a
+  // screen() cuando la respuesta cambia algo; devolver null dejaba el catálogo igual aunque la pestaña
+  // cambiara de color.
+  if (name === "tab") return { state: { tab: String(value || "all") } };
   if (name !== "buscar" && name !== "mas") return null;
   const es = appLang() !== "en-US";
   const s = state && typeof state === "object" ? state : {};
