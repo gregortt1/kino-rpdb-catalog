@@ -646,13 +646,19 @@ test("la pantalla propia busca y dibuja la rejilla de pósters", async () => {
   // Todos con póster del servidor: la pantalla no es un buscador pelado, es el catálogo con sus notas.
   assert.ok(grid.items.every((i) => /^https:\/\/openposterdb\.com\//.test(i.poster)));
 
-  // Sin texto: el campo, la ayuda y —lo que se añadió en la 1.37.0— dos raíles con lo que hay ahora, porque
-  // una pantalla de catálogo no debe abrirse vacía.
+  // Sin texto: el campo y el catálogo entero en raíles (`titleRail`), con el tamaño que la sección no deja
+  // elegir: large en la TV. Cada raíl lleva su "Ver más" (`ref`).
   const vacia = await plugin.screen({ state: {} });
   const tipos = vacia.body.children.map((c) => c.type);
   assert.equal(tipos[0], "TextField");
-  assert.ok(tipos.includes("titleGrid"), "los raíles: " + tipos.join(", "));
-  assert.deepEqual(tipos.filter((t) => t === "titleGrid").length, 2, "dos raíles: " + tipos.join(", "));
+  const railes = vacia.body.children.filter((c) => c.type === "titleRail");
+  assert.ok(railes.length >= 5, "los raíles del catálogo: " + tipos.join(", "));
+  for (const r of railes) {
+    assert.ok(r.title, "encabezado del raíl");
+    assert.ok(r.items && r.items.length, "items del raíl");
+    assert.deepEqual(r.size, { compact: "medium", expanded: "large" }, "tamaño del raíl");
+    assert.ok(r.ref, "el Ver más del raíl");
+  }
   // El evento reservado `open` (el primero de una sesión real) no hace nada.
   assert.equal(await plugin.screenEvent({ name: "open", state: {} }), null);
   // Y "mas" sin resultados previos se comporta como la primera página, sin romperse.

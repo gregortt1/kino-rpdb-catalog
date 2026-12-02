@@ -1043,24 +1043,36 @@ export async function screen({ state }) {
   if (!q) {
     children.push({
       type: "Text",
-      text: "Escribe un t\u00edtulo y pulsa Enter. Busca en todo TMDB, no solo en lo que ya est\u00e1 en pantalla.",
-      textEn: "Type a title and press Enter. It searches all of TMDB, not just what is on screen.",
+      text: "Escribe un t\u00edtulo y pulsa Enter, o baja para recorrer el cat\u00e1logo.",
+      textEn: "Type a title and press Enter, or scroll down through the catalogue.",
       style: "caption",
     });
-    // Una pantalla de catálogo no debe arrancar vacía: antes de escribir, lo que hay ahora mismo en dos
-    // raíles. Si TMDB falla, la pantalla sigue con el campo y la ayuda, sin romperse.
-    const [pelis, series] = await Promise.all([
-      tmdb("/trending/movie/week", {}).catch(() => null),
-      tmdb("/trending/tv/week", {}).catch(() => null),
-    ]);
-    const rail = (data, kind, title, titleEn) => {
-      const found = results(data).map((m) => item(m, kind)).filter(Boolean).slice(0, 12);
-      if (!found.length) return;
-      children.push({ type: "Text", text: title, textEn: titleEn, style: "h3" });
-      children.push({ type: "titleGrid", columns: { compact: 3, expanded: 4 }, items: found });
-    };
-    rail(pelis, "movie", "Pel\u00edculas en tendencia", "Trending movies");
-    rail(series, "tv", "Series en tendencia", "Trending shows");
+    // El catálogo entero en raíles, con el tamaño que la sección no deja elegir: `size` medium en el celular
+    // y large en la TV. Son las mismas filas del Inicio, con su "Ver más" (`ref`), así que cada una abre su
+    // lista. Si TMDB falla, la pantalla sigue con el campo y el aviso, sin romperse.
+    let rows = [];
+    try {
+      rows = await home();
+    } catch (e) {
+      log("la pantalla no pudo armar las filas: " + (e && e.message ? e.message : e));
+    }
+    for (const row of rows) {
+      children.push({
+        type: "titleRail",
+        title: row.title,
+        items: row.items,
+        ref: row.ref,
+        size: { compact: "medium", expanded: "large" },
+      });
+    }
+    if (!rows.length) {
+      children.push({
+        type: "Text",
+        text: "No pude cargar el cat\u00e1logo. Revisa la conexi\u00f3n e int\u00e9ntalo otra vez.",
+        textEn: "Could not load the catalogue. Check the connection and try again.",
+        style: "caption",
+      });
+    }
     // El acceso directo al lanzador (Kino 0.9.94; aditivo, un Kino anterior lo ignora): fija PosterX en la
     // pantalla de inicio del celular, y la persona confirma en el diálogo de Android.
     children.push({

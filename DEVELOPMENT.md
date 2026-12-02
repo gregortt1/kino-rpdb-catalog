@@ -138,6 +138,31 @@ Hmm. Anotado para cuando salga: con el vocabulario abierto se abren filas temát
 versión publicada — validar contra lo que la gente tiene, no contra lo que viene. Copia del anterior en
 `kino/tmp/contract-apiVersion-9-backup.json`. Sigue en verde: `✓ Kino would accept this plugin`, 38 pruebas.
 
+### 1.37 a 1.41, y el plan: mudar el catálogo a una pantalla (02/12/2026)
+
+Cinco versiones en un día, más de las que queríamos: la regla del lote se rompió por dos diagnósticos míos que
+resultaron falsos. Lo que quedó:
+
+| Versión | Qué |
+| --- | --- |
+| 1.37.0 | Filas **Cine latinoamericano** (`with_origin_country`, 19 títulos reales) y **Clásicos** (`vote_count.gte` + antes de 2000); la pantalla abre con dos raíles de tendencias |
+| 1.38.0 | **Widget del celular** (`homeWidget`, 6 títulos con su póster); **icono nuevo**; **primera versión firmada** (Ed25519, huella FFEE-0A6A-B06B-8CE6, clave en `C:\Users\Gregory\.kino\kino-author-key.pem`) |
+| 1.39.0 | apiVersion 35 → **21**, con el widget por `enhancements["35"]`: se instala en cualquier Kino 0.9.82+ y el widget lo lee el 0.9.94+ |
+| 1.40.0 | Botón **"Fijar PosterX en el inicio"** (`go.addShortcut`, 0.9.94, aditivo: un Kino anterior lo ignora) |
+| 1.41.0 | La rejilla de la pantalla: 4 columnas en TV, antes 6 |
+
+**La lección de la tarde.** El televisor decía «tienes la última» con la 1.36.0. Diagnostiqué el apiVersion y
+era falso: la URL cruda servía la versión nueva y lo que fallaba era **la comprobación cacheada del aparato**.
+Antes de subir una versión por un «no me aparece», comprobar `raw.githubusercontent.com` con cache-buster y
+preguntar qué versión dice el aparato.
+
+**El plan pendiente: mudar el catálogo a una pantalla propia.** Los pósters de una sección los dibuja Kino y
+no hay propiedad de tamaño ni de columnas; los de una pantalla los dibujamos nosotros. El otro catálogo de la
+tienda (Mega Catálogo) se ve grande porque **es** una pantalla: barra propia, pestañas «Inicio | Siguiendo» y
+raíles. Para igualarlo: leer `screens.txt`, `screen-components.txt` y `screen-forms.txt` enteros, montar
+raíles con su estado y paginación, el foco de la TV y el volver en cada nivel. La sección se queda como puerta
+de entrada.
+
 ### Kino 0.9.82 = apiVersion 21, y el buscador en la pantalla (04/11/2026)
 
 El contrato de la plantilla está ya en **apiVersion 21**. La app avisa de lo que cambia para quien escribe
