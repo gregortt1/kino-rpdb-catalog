@@ -1057,7 +1057,7 @@ export async function screen({ state }) {
       const found = results(data).map((m) => item(m, kind)).filter(Boolean).slice(0, 12);
       if (!found.length) return;
       children.push({ type: "Text", text: title, textEn: titleEn, style: "h3" });
-      children.push({ type: "titleGrid", columns: { compact: 3, expanded: 6 }, items: found });
+      children.push({ type: "titleGrid", columns: { compact: 3, expanded: 4 }, items: found });
     };
     rail(pelis, "movie", "Pel\u00edculas en tendencia", "Trending movies");
     rail(series, "tv", "Series en tendencia", "Trending shows");
@@ -1079,7 +1079,7 @@ export async function screen({ state }) {
   } else {
     const grid = {
       type: "titleGrid",
-      columns: { compact: 3, expanded: 6 },
+      columns: { compact: 3, expanded: 4 },
       items,
       loadingMore: s.more === true,
       done: s.more !== true && items.length >= SCREEN_MAX,

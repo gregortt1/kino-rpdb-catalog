@@ -642,7 +642,7 @@ test("la pantalla propia busca y dibuja la rejilla de pósters", async () => {
   const grid = tree.body.children.find((c) => c.type === "titleGrid");
   assert.ok(grid, "la rejilla tiene que estar");
   assert.equal(grid.items.length, ev.state.results.length);
-  assert.deepEqual(grid.columns, { compact: 3, expanded: 6 });
+  assert.deepEqual(grid.columns, { compact: 3, expanded: 4 });
   // Todos con póster del servidor: la pantalla no es un buscador pelado, es el catálogo con sus notas.
   assert.ok(grid.items.every((i) => /^https:\/\/openposterdb\.com\//.test(i.poster)));
 
