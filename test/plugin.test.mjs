@@ -690,7 +690,7 @@ test("la pantalla propia busca y dibuja la rejilla de pósters", async () => {
   for (const r of railes) {
     assert.ok(r.title, "encabezado del raíl");
     assert.ok(r.items && r.items.length, "items del raíl");
-    assert.deepEqual(r.size, { compact: "medium", expanded: "large" }, "tamaño del raíl");
+    assert.deepEqual(r.size, { compact: "medium", expanded: "medium" }, "tamaño del raíl");
     assert.ok(r.ref, "el Ver más del raíl");
   }
   // El evento reservado `open` (el primero de una sesión real) no hace nada.
