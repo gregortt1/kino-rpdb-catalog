@@ -605,6 +605,33 @@ test("resolve() falla con not_found y una frase en el idioma de la persona", asy
   await assert.rejects(() => plugin.resolve("x"), (e) => e.code === "not_found" && /plays nothing/.test(e.userMessage));
 });
 
+test("las pestañas de la pantalla filtran por tipo", async () => {
+  const plugin = await freshPlugin();
+  setKino({ config: { key: KEY, service: "openposterdb" }, fetchImpl: okFetch });
+
+  const todo = await plugin.screen({ state: {} });
+  const chips = todo.body.children.find((c) => c.type === "Chips");
+  assert.ok(chips, "las pestañas tienen que estar");
+  assert.deepEqual(chips.options.map((o) => o.value), ["all", "movies", "series"]);
+
+  // Series: todos los raíles, solo series.
+  const conSeries = await plugin.screen({ state: { inputs: { tab: "series" } } });
+  const railesSeries = conSeries.body.children.filter((c) => c.type === "titleRail");
+  assert.ok(railesSeries.length > 0, "con la pestaña Series tiene que haber raíles");
+  for (const r of railesSeries) assert.ok(r.items.every((i) => i.kind === "series"), "solo series: " + r.title);
+
+  // Películas: solo películas.
+  const conPelis = await plugin.screen({ state: { inputs: { tab: "movies" } } });
+  const railesPelis = conPelis.body.children.filter((c) => c.type === "titleRail");
+  assert.ok(railesPelis.length > 0);
+  for (const r of railesPelis) assert.ok(r.items.every((i) => i.kind === "movie"), "solo películas: " + r.title);
+
+  // Y con una búsqueda escrita, la rejilla sustituye a los raíles: las pestañas siguen arriba.
+  const conTexto = await plugin.screen({ state: { inputs: { q: "matrix" }, results: [{ id: "m1", title: "X", kind: "movie", ref: "{}", poster: "https://openposterdb.com/x.jpg" }] } });
+  assert.ok(conTexto.body.children.some((c) => c.type === "Chips"), "las pestañas no se van");
+  assert.ok(conTexto.body.children.some((c) => c.type === "titleGrid"), "y sale la rejilla");
+});
+
 test("el widget del celular da seis títulos con su ref y su póster del servidor", async () => {
   const plugin = await freshPlugin();
   setKino({ config: { key: KEY, service: "openposterdb" }, fetchImpl: okFetch });

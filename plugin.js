@@ -1038,7 +1038,22 @@ export async function screen({ state }) {
       labelTextEn: "Search the catalogue",
       onSubmitted: "buscar",
     },
+    // Las pestañas. `Chips` es una entrada: su valor vive en state.inputs.tab y onChanged avisa del cambio,
+    // así que la pantalla se redibuja con las filas de la sección elegida.
+    {
+      type: "Chips",
+      key: "tab",
+      labelText: "Secci\u00f3n",
+      labelTextEn: "Section",
+      onChanged: "tab",
+      options: [
+        { value: "all", label: "Todo", labelEn: "All" },
+        { value: "movies", label: "Pel\u00edculas", labelEn: "Movies" },
+        { value: "series", label: "Series", labelEn: "Series" },
+      ],
+    },
   ];
+  const tab = String((s.inputs && s.inputs.tab) || "all");
 
   if (!q) {
     children.push({
@@ -1047,20 +1062,26 @@ export async function screen({ state }) {
       textEn: "Type a title and press Enter, or scroll down through the catalogue.",
       style: "caption",
     });
-    // El catálogo entero en raíles, con el tamaño que la sección no deja elegir: `size` medium en el celular
-    // y large en la TV. Son las mismas filas del Inicio, con su "Ver más" (`ref`), así que cada una abre su
-    // lista. Si TMDB falla, la pantalla sigue con el campo y el aviso, sin romperse.
+    // El catálogo en raíles, con el tamaño que la sección no deja elegir: `size` medium en el celular y
+    // large en la TV. Son las mismas filas del Inicio, con su "Ver más" (`ref`). La pestaña filtra por tipo
+    // según lo que traen sus propios ítems. Si TMDB falla, la pantalla sigue con el campo y el aviso.
     let rows = [];
     try {
       rows = await home();
     } catch (e) {
       log("la pantalla no pudo armar las filas: " + (e && e.message ? e.message : e));
     }
+    const quiere = tab === "movies" ? "movie" : tab === "series" ? "series" : null;
+    if (quiere) {
+      rows = rows.filter((r) => r.items.some((i) => i.kind === quiere));
+    }
     for (const row of rows) {
+      const list = quiere ? row.items.filter((i) => i.kind === quiere) : row.items;
+      if (!list.length) continue;
       children.push({
         type: "titleRail",
         title: row.title,
-        items: row.items,
+        items: list,
         ref: row.ref,
         size: { compact: "medium", expanded: "large" },
       });
