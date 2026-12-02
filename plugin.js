@@ -47,6 +47,8 @@ const TEXT = {
     inCinemas: "En cines",
     onAir: "Series al aire",
     upcoming: "Pr\u00f3ximos estrenos",
+    latam: "Cine latinoamericano",
+    classics: "Cl\u00e1sicos",
     popularShows: "Series populares",
     anime: "Anime",
     documentaries: "Documentales",
@@ -77,6 +79,8 @@ const TEXT = {
     inCinemas: "In cinemas",
     onAir: "On the air",
     upcoming: "Coming soon",
+    latam: "Latin American films",
+    classics: "Classics",
     popularShows: "Popular shows",
     anime: "Anime",
     documentaries: "Documentaries",
@@ -109,6 +113,13 @@ const DOCS_PARAMS = { with_genres: 99, sort_by: "popularity.desc" };
 // 16 + 10751 with a comma is TMDB's AND: animation AND family, which is what "Infantil" means.
 const KIDS_PARAMS = { with_genres: "16,10751", sort_by: "popularity.desc" };
 const DORAMA_PARAMS = { with_genres: 18, with_original_language: "ko", sort_by: "popularity.desc" };
+// Latin America: TMDB's `with_origin_country` takes a pipe-separated list (OR). Measured against the real
+// API: it returns Latin American films, not Spanish ones.
+const LATAM = "MX|AR|CO|CL|PE|UY|PY|BO|EC|VE|CR|GT|HN|SV|NI|PA|DO|CU|PR";
+const LATAM_PARAMS = { with_origin_country: LATAM, sort_by: "popularity.desc" };
+// "Clásicos": before 2000 and with enough votes that the average means something. Measured: 397 titles,
+// and the top of the list is El Padrino, La Lista de Schindler, Sueño de fuga.
+const CLASSICS_PARAMS = { "vote_count.gte": 3000, "primary_release_date.lte": "1999-12-31", sort_by: "vote_average.desc" };
 
 // What each Home row asks TMDB for.
 //
@@ -121,6 +132,9 @@ const ROWS = [
   { id: "rpdb-docs", path: "/discover/movie", params: DOCS_PARAMS, kind: "movie", genre: "documentales", title: "documentaries" },
   { id: "rpdb-kids", path: "/discover/movie", params: KIDS_PARAMS, kind: "movie", genre: "infantil", title: "kids" },
   { id: "rpdb-doramas", path: "/discover/tv", params: DORAMA_PARAMS, kind: "tv", genre: "doramas", title: "doramas" },
+  // Esta no crea un tipo nuevo (va como "peliculas"), así que puede ir aquí arriba sin robarle el tipo a
+  // nada, y es de las que más dice a quien usa el plugin en español.
+  { id: "rpdb-latam", path: "/discover/movie", params: LATAM_PARAMS, kind: "movie", genre: "peliculas", title: "latam" },
   { id: "rpdb-trend-movies", path: "/trending/movie/week", kind: "movie", genre: "peliculas", title: "trendMovies" },
   { id: "rpdb-trend-shows", path: "/trending/tv/week", kind: "tv", genre: "series", title: "trendShows" },
   { id: "rpdb-top-movies", path: "/movie/top_rated", kind: "movie", genre: "peliculas", title: "topMovies" },
@@ -128,6 +142,7 @@ const ROWS = [
   { id: "rpdb-cinema", path: "/movie/now_playing", kind: "movie", genre: "peliculas", title: "inCinemas" },
   { id: "rpdb-on-air", path: "/tv/on_the_air", kind: "tv", genre: "series", title: "onAir" },
   { id: "rpdb-upcoming", path: "/movie/upcoming", kind: "movie", genre: "peliculas", title: "upcoming" },
+  { id: "rpdb-classics", path: "/discover/movie", params: CLASSICS_PARAMS, kind: "movie", genre: "peliculas", title: "classics" },
 ];
 
 // The plugin's own section: six tabs, each with its own rows. Same shape as a Home row, so the same
@@ -964,6 +979,39 @@ function scopedSpec(within) {
   return spec;
 }
 
+// --- El widget de la pantalla de inicio del celular (apiVersion 35) -----------------------------------
+//
+// Seis títulos con su póster con nota, para el widget genérico de Kino en el launcher de Android. Kino lo
+// llama en segundo plano, como un trabajo: 20 s, y si esto falla o devuelve nada, conserva la última
+// respuesta buena. Por eso no hay que ser ingenioso aquí: seis títulos de lo que hay en tendencia.
+//
+// Cada imagen tiene que ser de un host que el manifiesto ya declare (`hosts`), así que un póster de TMDB
+// (el que se usa cuando no hay clave) se omite: Kino lo descartaría y el título se ve igual, sin arte.
+const WIDGET_IMAGE_HOST = /^https:\/\/([^/]*\.)?(openposterdb\.com|ratingposterdb\.com)\//;
+
+export async function widget() {
+  await ensureProbe(3000);
+  const data = await tmdb("/trending/movie/week", {});
+  const items = results(data)
+    .map((m) => item(m, "movie"))
+    .filter(Boolean)
+    .slice(0, 6)
+    .map((it) => {
+      const out = {
+        id: it.id,
+        title: String(it.title || "").slice(0, 60),
+        ref: it.ref,
+        kind: "movie",
+      };
+      if (it.year) out.subtitle = String(it.year).slice(0, 60);
+      if (it.poster && WIDGET_IMAGE_HOST.test(it.poster)) out.image = it.poster;
+      return out;
+    })
+    .filter((i) => i.title && i.ref);
+
+  return { title: "En tendencia", items };
+}
+
 // --- La pantalla propia (apiVersion 14) -------------------------------------------------------------
 //
 // Un campo de búsqueda y los resultados con sus pósters con nota. Esto es la lupa que Kino no da en la
@@ -999,6 +1047,20 @@ export async function screen({ state }) {
       textEn: "Type a title and press Enter. It searches all of TMDB, not just what is on screen.",
       style: "caption",
     });
+    // Una pantalla de catálogo no debe arrancar vacía: antes de escribir, lo que hay ahora mismo en dos
+    // raíles. Si TMDB falla, la pantalla sigue con el campo y la ayuda, sin romperse.
+    const [pelis, series] = await Promise.all([
+      tmdb("/trending/movie/week", {}).catch(() => null),
+      tmdb("/trending/tv/week", {}).catch(() => null),
+    ]);
+    const rail = (data, kind, title, titleEn) => {
+      const found = results(data).map((m) => item(m, kind)).filter(Boolean).slice(0, 12);
+      if (!found.length) return;
+      children.push({ type: "Text", text: title, textEn: titleEn, style: "h3" });
+      children.push({ type: "titleGrid", columns: { compact: 3, expanded: 6 }, items: found });
+    };
+    rail(pelis, "movie", "Pel\u00edculas en tendencia", "Trending movies");
+    rail(series, "tv", "Series en tendencia", "Trending shows");
   } else if (!items.length) {
     children.push({
       type: "Text",

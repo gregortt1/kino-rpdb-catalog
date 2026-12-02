@@ -30,6 +30,9 @@ const FILM = { id: 603, title: "Matrix", release_date: "1999-03-31", poster_path
 const NO_ART = { id: 77, title: "Sin arte", release_date: "2001-01-01" };
 // A propósito en DOS listas: es el que comprueba que no se repita entre filas.
 const SHARED = { id: 607, title: "Compartida", release_date: "2020-05-05", poster_path: "/shared.jpg" };
+// Las dos filas nuevas: una película latinoamericana y un clásico, cada una distinta de todo lo demás.
+const LATAM_FILM = { id: 851, title: "Cine de acá", release_date: "2023-03-03", poster_path: "/latam.jpg" };
+const CLASSIC_FILM = { id: 852, title: "Clásica", release_date: "1972-03-24", poster_path: "/classic.jpg" };
 const TOP_FILM = { id: 605, title: "Mejor valorada", release_date: "2019-02-02", poster_path: "/top.jpg" };
 const SOON_FILM = { id: 606, title: "Próxima", release_date: "2027-01-01", poster_path: "/soon.jpg" };
 const SHOW = { id: 1399, name: "Juego de tronos", first_air_date: "2011-04-17", poster_path: "/got.jpg", vote_average: 9.2 };
@@ -73,6 +76,10 @@ const TMDB = {
   "/trending/movie/day": { results: [DAY_FILM], total_pages: 2 },
   "/trending/tv/day": { results: [DAY_SHOW], total_pages: 2 },
   "/discover/movie": (params) => {
+    // Las dos filas nuevas piden lo suyo: país de origen y antigüedad. Cada una con su película, para que no
+    // le roben títulos a las demás por el camino (el plugin no repite un título entre filas).
+    if (params.with_origin_country) return { results: [LATAM_FILM], total_pages: 2 };
+    if (params["vote_count.gte"]) return { results: [CLASSIC_FILM], total_pages: 2 };
     // Infantil pide DOS géneros a la vez ("16,10751" = animación Y familia).
     if (params.with_genres === "16,10751") return { results: [KIDS_FILM], total_pages: 2 };
     const film = GENRE_FILMS[Number(params.with_genres)];
@@ -151,7 +158,7 @@ test("el manifiesto es el que Kino instala", async () => {
   // 14 = Kino 0.9.74. Regla de trabajo desde el 29/10/2026: se asume que todo el mundo tiene la app al día,
   // así que no se sacrifican funciones por llegar a Kinos viejos. Con 12 llegaron el botón "Ayuda", `devices`
   // y `link`; con 14, la pantalla propia —la lupa que Kino no da en la cabecera de un catálogo—.
-  assert.equal(manifest.apiVersion, 21);
+  assert.equal(manifest.apiVersion, 35);
   // `catalogOnly` está, y se probó a quitarlo: la 1.27.0 lo quitó y un tercer usuario reportó que Kino
   // trataba el catálogo «como si fuera de transmisión»: el botón de la ficha decía "Reproducir" y llevaba a
   // un "no reproduce nada". Un catálogo no finge ser una fuente.
@@ -161,7 +168,7 @@ test("el manifiesto es el que Kino instala", async () => {
   // búsqueda dentro de un "Ver más") su catálogo se recorre y se busca como siempre». Eso es `scopedSearch`
   // (1.26.0), que sigue declarado. Buscar se busca en cada categoría; lo que no hay es el atajo de arriba.
   assert.equal(manifest.catalogOnly, true);
-  assert.deepEqual(manifest.capabilities.sort(), ["browse", "episodes", "home", "meta", "resolve", "scopedSearch", "screen", "search"]);
+  assert.deepEqual(manifest.capabilities.sort(), ["browse", "episodes", "home", "homeWidget", "meta", "resolve", "scopedSearch", "screen", "search"]);
   // La pantalla: propia, en el menú además de la sección, y con su búsqueda.
   // La entrada del plugin abre el CATALOGO (la seccion), no la pantalla: el icono de la rejilla de plugins tiene
 // que llevar a las filas con sus pestanas, como el de cualquier otra fuente. Se probo con "both" y abria la
@@ -251,7 +258,7 @@ test("home() arma las filas de TMDB y cada ítem lleva su póster con nota", asy
   // La fila "En cines" viene vacía en el fixture, así que no debe aparecer.
   // Las temáticas van primero a propósito: en el Home por categorías, el tipo de un título lo decide la
   // primera fila en que aparece, así que un anime que también es tendencia debe salir antes por Anime.
-  assert.deepEqual(rows.map((r) => r.id), ["rpdb-anime", "rpdb-docs", "rpdb-kids", "rpdb-doramas", "rpdb-trend-movies", "rpdb-trend-shows", "rpdb-top-movies", "rpdb-top-shows", "rpdb-on-air", "rpdb-upcoming"]);
+  assert.deepEqual(rows.map((r) => r.id), ["rpdb-anime", "rpdb-docs", "rpdb-kids", "rpdb-doramas", "rpdb-latam", "rpdb-trend-movies", "rpdb-trend-shows", "rpdb-top-movies", "rpdb-top-shows", "rpdb-on-air", "rpdb-upcoming", "rpdb-classics"]);
   assert.equal(filmsRow(rows).title, "Películas en tendencia");
   assert.equal(filmsRow(rows).genre, "peliculas");
   assert.ok(filmsRow(rows).ref, "una fila con ref y browse() tiene la tarjeta Ver más");
@@ -269,7 +276,7 @@ test("home() arma las filas de TMDB y cada ítem lleva su póster con nota", asy
   // le pide el póster igual, porque resuelve el arte por su cuenta; ese era el hueco que dejaba tarjetas
   // en blanco.
   assert.equal(filmsRow(rows).items[1].poster, RPDB + "/" + KEY + "/tmdb/poster-default/movie-77.jpg?fallback=true");
-  assert.deepEqual(asked.tmdb.map((c) => c.path).sort(), ["/discover/movie", "/discover/movie", "/discover/tv", "/discover/tv", "/movie/now_playing", "/movie/top_rated", "/movie/upcoming", "/trending/movie/week", "/trending/tv/week", "/tv/on_the_air", "/tv/top_rated"]);
+  assert.deepEqual(asked.tmdb.map((c) => c.path).sort(), ["/discover/movie", "/discover/movie", "/discover/movie", "/discover/movie", "/discover/tv", "/discover/tv", "/movie/now_playing", "/movie/top_rated", "/movie/upcoming", "/trending/movie/week", "/trending/tv/week", "/tv/on_the_air", "/tv/top_rated"]);
   assert.equal(asked.tmdb[0].params.language, "es-MX");
 });
 
@@ -595,6 +602,29 @@ test("resolve() falla con not_found y una frase en el idioma de la persona", asy
   await assert.rejects(() => plugin.resolve("x"), (e) => e.code === "not_found" && /plays nothing/.test(e.userMessage));
 });
 
+test("el widget del celular da seis títulos con su ref y su póster del servidor", async () => {
+  const plugin = await freshPlugin();
+  setKino({ config: { key: KEY, service: "openposterdb" }, fetchImpl: okFetch });
+  const w = await plugin.widget();
+
+  assert.ok(w.title && w.title.length <= 40, "título del widget: " + w.title);
+  assert.ok(Array.isArray(w.items) && w.items.length > 0 && w.items.length <= 6, "ítems: " + (w.items || []).length);
+  for (const it of w.items) {
+    assert.ok(it.title && it.title.length <= 60, "título de ítem");
+    assert.ok(it.ref && it.ref.length <= 4096, "ref del ítem");
+    assert.equal(it.kind, "movie");
+    // La imagen solo puede ser de un host que el manifiesto declare; si no, se omite: Kino la descartaría.
+    if (it.image) assert.match(it.image, /^https:\/\/([^/]*\.)?(openposterdb|ratingposterdb)\./, "imagen de host declarado");
+  }
+
+  // Sin clave no hay póster del servidor: el widget sigue con sus títulos, sin arte, en vez de romperse.
+  const sinClave = await freshPlugin();
+  setKino({ config: {}, fetchImpl: okFetch });
+  const w2 = await sinClave.widget();
+  assert.ok(w2.items.length > 0, "sin clave sigue habiendo títulos");
+  assert.ok(w2.items.every((i) => !i.image), "y ninguna imagen de un host que no declaramos");
+});
+
 test("la pantalla propia busca y dibuja la rejilla de pósters", async () => {
   const plugin = await freshPlugin();
   setKino({ config: { key: KEY, service: "openposterdb" }, device: "tv", fetchImpl: okFetch });
@@ -613,9 +643,13 @@ test("la pantalla propia busca y dibuja la rejilla de pósters", async () => {
   // Todos con póster del servidor: la pantalla no es un buscador pelado, es el catálogo con sus notas.
   assert.ok(grid.items.every((i) => /^https:\/\/openposterdb\.com\//.test(i.poster)));
 
-  // Sin texto: el campo y la ayuda, nada más.
+  // Sin texto: el campo, la ayuda y —lo que se añadió en la 1.37.0— dos raíles con lo que hay ahora, porque
+  // una pantalla de catálogo no debe abrirse vacía.
   const vacia = await plugin.screen({ state: {} });
-  assert.deepEqual(vacia.body.children.map((c) => c.type), ["TextField", "Text"]);
+  const tipos = vacia.body.children.map((c) => c.type);
+  assert.equal(tipos[0], "TextField");
+  assert.ok(tipos.includes("titleGrid"), "los raíles: " + tipos.join(", "));
+  assert.deepEqual(tipos.filter((t) => t === "titleGrid").length, 2, "dos raíles: " + tipos.join(", "));
   // El evento reservado `open` (el primero de una sesión real) no hace nada.
   assert.equal(await plugin.screenEvent({ name: "open", state: {} }), null);
   // Y "mas" sin resultados previos se comporta como la primera página, sin romperse.

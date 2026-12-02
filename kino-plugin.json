@@ -1,8 +1,8 @@
 {
   "id": "rpdb-catalog",
   "name": "PosterX",
-  "version": "1.36.0",
-  "apiVersion": 21,
+  "version": "1.38.0",
+  "apiVersion": 35,
   "entry": "plugin.js",
   "catalogOnly": true,
   "categories": [
@@ -31,7 +31,8 @@
     "episodes",
     "meta",
     "resolve",
-    "screen"
+    "screen",
+    "homeWidget"
   ],
   "color": "#F5C518",
   "icon": "icon.png",
@@ -346,5 +347,9 @@
     "opensFrom": [
       "settings"
     ]
+  },
+  "signature": {
+    "authorKey": "0c26eaddab6e3aa1e91fd8d616159b2f1c694935e1111b96223918b03926d2d1",
+    "value": "f26bdc01f7825c83ab905e6167a4814d1ee78f9d7eed152232130aaa6972da722ac359833d4448c88be7caf62992f29e0780873024bc4f7a9cab1112fa0c2703"
   }
 }
