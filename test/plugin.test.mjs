@@ -138,6 +138,13 @@ function setKino({ config = {}, lang = "es-CO", device, fetchImpl, withTmdb = tr
   return asked;
 }
 
+
+// Los nodos del cuerpo, saltando el envoltorio de scroll (SingleChildScrollView -> Column).
+const bodyOf = (tree) => {
+  const kids = (tree.body && tree.body.children) || [];
+  const col = kids.find((c) => c.type === "Column");
+  return col ? col.children : kids;
+};
 const okFetch = () => ({ ok: true, status: 200, headers: {} });
 // Un servidor que sirve pósters pero no las imágenes de pago (fondos y fotogramas): es el caso de una
 // clave gratuita de RPDB, y el que vaciaba todas las tarjetas de un televisor.
@@ -610,26 +617,26 @@ test("las pestañas de la pantalla filtran por tipo", async () => {
   setKino({ config: { key: KEY, service: "openposterdb" }, fetchImpl: okFetch });
 
   const todo = await plugin.screen({ state: {} });
-  const chips = todo.body.children.find((c) => c.type === "Chips");
+  const chips = bodyOf(todo).find((c) => c.type === "Chips");
   assert.ok(chips, "las pestañas tienen que estar");
   assert.deepEqual(chips.options.map((o) => o.value), ["all", "movies", "series"]);
 
   // Series: todos los raíles, solo series.
   const conSeries = await plugin.screen({ state: { inputs: { tab: "series" } } });
-  const railesSeries = conSeries.body.children.filter((c) => c.type === "titleRail");
+  const railesSeries = bodyOf(conSeries).filter((c) => c.type === "titleRail");
   assert.ok(railesSeries.length > 0, "con la pestaña Series tiene que haber raíles");
   for (const r of railesSeries) assert.ok(r.items.every((i) => i.kind === "series"), "solo series: " + r.title);
 
   // Películas: solo películas.
   const conPelis = await plugin.screen({ state: { inputs: { tab: "movies" } } });
-  const railesPelis = conPelis.body.children.filter((c) => c.type === "titleRail");
+  const railesPelis = bodyOf(conPelis).filter((c) => c.type === "titleRail");
   assert.ok(railesPelis.length > 0);
   for (const r of railesPelis) assert.ok(r.items.every((i) => i.kind === "movie"), "solo películas: " + r.title);
 
   // Y con una búsqueda escrita, la rejilla sustituye a los raíles: las pestañas siguen arriba.
   const conTexto = await plugin.screen({ state: { inputs: { q: "matrix" }, results: [{ id: "m1", title: "X", kind: "movie", ref: "{}", poster: "https://openposterdb.com/x.jpg" }] } });
-  assert.ok(conTexto.body.children.some((c) => c.type === "Chips"), "las pestañas no se van");
-  assert.ok(conTexto.body.children.some((c) => c.type === "titleGrid"), "y sale la rejilla");
+  assert.ok(bodyOf(conTexto).some((c) => c.type === "Chips"), "las pestañas no se van");
+  assert.ok(bodyOf(conTexto).some((c) => c.type === "titleGrid"), "y sale la rejilla");
 });
 
 test("el widget del celular da seis títulos con su ref y su póster del servidor", async () => {
@@ -666,7 +673,7 @@ test("la pantalla propia busca y dibuja la rejilla de pósters", async () => {
 
   const tree = await plugin.screen({ state: Object.assign({ inputs: { q: "matrix" } }, ev.state), lang: "es" });
   assert.equal(tree.type, "Scaffold");
-  const grid = tree.body.children.find((c) => c.type === "titleGrid");
+  const grid = bodyOf(tree).find((c) => c.type === "titleGrid");
   assert.ok(grid, "la rejilla tiene que estar");
   assert.equal(grid.items.length, ev.state.results.length);
   assert.deepEqual(grid.columns, { compact: 3, expanded: 4 });
@@ -676,9 +683,9 @@ test("la pantalla propia busca y dibuja la rejilla de pósters", async () => {
   // Sin texto: el campo y el catálogo entero en raíles (`titleRail`), con el tamaño que la sección no deja
   // elegir: large en la TV. Cada raíl lleva su "Ver más" (`ref`).
   const vacia = await plugin.screen({ state: {} });
-  const tipos = vacia.body.children.map((c) => c.type);
+  const tipos = bodyOf(vacia).map((c) => c.type);
   assert.equal(tipos[0], "TextField");
-  const railes = vacia.body.children.filter((c) => c.type === "titleRail");
+  const railes = bodyOf(vacia).filter((c) => c.type === "titleRail");
   assert.ok(railes.length >= 5, "los raíles del catálogo: " + tipos.join(", "));
   for (const r of railes) {
     assert.ok(r.title, "encabezado del raíl");

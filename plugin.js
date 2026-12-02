@@ -1083,7 +1083,7 @@ export async function screen({ state }) {
         title: row.title,
         items: list,
         ref: row.ref,
-        size: { compact: "medium", expanded: "large" },
+        size: { compact: "medium", expanded: "medium" },
       });
     }
     if (!rows.length) {
@@ -1121,9 +1121,8 @@ export async function screen({ state }) {
     children.push(grid);
   }
 
-  // Una sola barra: la de Kino y la nuestra fundidas (`mergeWithKinoBar`, apiVersion 19), con `dense` para
-  // que en un celular ocupe 56 dp en vez de 150. El titulo va donde estaba el nombre del plugin y la salida
-  // en el `leading`, que es donde estaba Cerrar: asi la pantalla se ve como la de cualquier otra fuente.
+  // El cuerpo va dentro de un `SingleChildScrollView`: una `Column` sola recorta lo que no cabe y no deja
+  // bajar, que es lo que pasaba con los trece raíles.
   return {
     type: "Scaffold",
     appBar: {
@@ -1134,7 +1133,12 @@ export async function screen({ state }) {
       titleEn: "PosterX",
       leading: { type: "IconButton", icon: "close", labelText: "Cerrar", labelTextEn: "Close", onPressed: { close: true } },
     },
-    body: { type: "Column", padding: { compact: 16, expanded: 32 }, gap: 12, children },
+    body: {
+      type: "SingleChildScrollView",
+      children: [
+        { type: "Column", padding: { compact: 16, expanded: 32 }, gap: 12, children },
+      ],
+    },
   };
 }
 
