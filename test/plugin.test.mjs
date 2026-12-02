@@ -158,7 +158,10 @@ test("el manifiesto es el que Kino instala", async () => {
   // 14 = Kino 0.9.74. Regla de trabajo desde el 29/10/2026: se asume que todo el mundo tiene la app al día,
   // así que no se sacrifican funciones por llegar a Kinos viejos. Con 12 llegaron el botón "Ayuda", `devices`
   // y `link`; con 14, la pantalla propia —la lupa que Kino no da en la cabecera de un catálogo—.
-  assert.equal(manifest.apiVersion, 35);
+  assert.equal(manifest.apiVersion, 21);
+  // El widget de la pantalla de inicio se ofrece por nhancements: solo lo lee Kino 0.9.94 o mas nuevo,
+  // asi un Kino anterior (el televisor, por ejemplo) sigue instalando y actualizando el plugin.
+  assert.deepEqual(manifest.enhancements, { "35": { capabilities: ["homeWidget"] } });
   // `catalogOnly` está, y se probó a quitarlo: la 1.27.0 lo quitó y un tercer usuario reportó que Kino
   // trataba el catálogo «como si fuera de transmisión»: el botón de la ficha decía "Reproducir" y llevaba a
   // un "no reproduce nada". Un catálogo no finge ser una fuente.
@@ -168,7 +171,7 @@ test("el manifiesto es el que Kino instala", async () => {
   // búsqueda dentro de un "Ver más") su catálogo se recorre y se busca como siempre». Eso es `scopedSearch`
   // (1.26.0), que sigue declarado. Buscar se busca en cada categoría; lo que no hay es el atajo de arriba.
   assert.equal(manifest.catalogOnly, true);
-  assert.deepEqual(manifest.capabilities.sort(), ["browse", "episodes", "home", "homeWidget", "meta", "resolve", "scopedSearch", "screen", "search"]);
+  assert.deepEqual(manifest.capabilities.sort(), ["browse", "episodes", "home", "meta", "resolve", "scopedSearch", "screen", "search"]);
   // La pantalla: propia, en el menú además de la sección, y con su búsqueda.
   // La entrada del plugin abre el CATALOGO (la seccion), no la pantalla: el icono de la rejilla de plugins tiene
 // que llevar a las filas con sus pestanas, como el de cualquier otra fuente. Se probo con "both" y abria la
