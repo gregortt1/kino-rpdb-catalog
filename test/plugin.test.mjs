@@ -268,7 +268,7 @@ test("home() arma las filas de TMDB y cada ítem lleva su póster con nota", asy
   // La fila "En cines" viene vacía en el fixture, así que no debe aparecer.
   // Las temáticas van primero a propósito: en el Home por categorías, el tipo de un título lo decide la
   // primera fila en que aparece, así que un anime que también es tendencia debe salir antes por Anime.
-  assert.deepEqual(rows.map((r) => r.id), ["rpdb-anime", "rpdb-docs", "rpdb-kids", "rpdb-doramas", "rpdb-latam", "rpdb-trend-movies", "rpdb-trend-shows", "rpdb-top-movies", "rpdb-top-shows", "rpdb-on-air", "rpdb-upcoming", "rpdb-classics"]);
+  assert.deepEqual(rows.map((r) => r.id), ["rpdb-anime", "rpdb-docs", "rpdb-kids", "rpdb-doramas", "rpdb-latam", "rpdb-trend-movies", "rpdb-trend-shows", "rpdb-pop-movies", "rpdb-pop-shows", "rpdb-top-movies", "rpdb-top-shows", "rpdb-on-air", "rpdb-upcoming", "rpdb-classics"]);
   assert.equal(filmsRow(rows).title, "Películas en tendencia");
   assert.equal(filmsRow(rows).genre, "peliculas");
   assert.ok(filmsRow(rows).ref, "una fila con ref y browse() tiene la tarjeta Ver más");
@@ -286,7 +286,7 @@ test("home() arma las filas de TMDB y cada ítem lleva su póster con nota", asy
   // le pide el póster igual, porque resuelve el arte por su cuenta; ese era el hueco que dejaba tarjetas
   // en blanco.
   assert.equal(filmsRow(rows).items[1].poster, RPDB + "/" + KEY + "/tmdb/poster-default/movie-77.jpg?fallback=true");
-  assert.deepEqual(asked.tmdb.map((c) => c.path).sort(), ["/discover/movie", "/discover/movie", "/discover/movie", "/discover/movie", "/discover/tv", "/discover/tv", "/movie/now_playing", "/movie/top_rated", "/movie/upcoming", "/trending/movie/week", "/trending/tv/week", "/tv/on_the_air", "/tv/top_rated"]);
+  assert.deepEqual(asked.tmdb.map((c) => c.path).sort(), ["/discover/movie", "/discover/movie", "/discover/movie", "/discover/movie", "/discover/tv", "/discover/tv", "/movie/now_playing", "/movie/popular", "/movie/top_rated", "/movie/upcoming", "/trending/movie/week", "/trending/tv/week", "/tv/on_the_air", "/tv/popular", "/tv/top_rated"]);
   assert.equal(asked.tmdb[0].params.language, "es-MX");
 });
 

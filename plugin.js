@@ -137,6 +137,10 @@ const ROWS = [
   { id: "rpdb-latam", path: "/discover/movie", params: LATAM_PARAMS, kind: "movie", genre: "peliculas", title: "latam" },
   { id: "rpdb-trend-movies", path: "/trending/movie/week", kind: "movie", genre: "peliculas", title: "trendMovies" },
   { id: "rpdb-trend-shows", path: "/trending/tv/week", kind: "tv", genre: "series", title: "trendShows" },
+  // Populares: pedidas para el Inicio. Kino deja a la persona ordenar y ocultar cada fila desde su pantalla
+  // de filas (las flechas y los toggles), así que aquí solo tienen que existir, con su id estable.
+  { id: "rpdb-pop-movies", path: "/movie/popular", kind: "movie", genre: "peliculas", title: "popMovies" },
+  { id: "rpdb-pop-shows", path: "/tv/popular", kind: "tv", genre: "series", title: "popShows" },
   { id: "rpdb-top-movies", path: "/movie/top_rated", kind: "movie", genre: "peliculas", title: "topMovies" },
   { id: "rpdb-top-shows", path: "/tv/top_rated", kind: "tv", genre: "series", title: "topShows" },
   { id: "rpdb-cinema", path: "/movie/now_playing", kind: "movie", genre: "peliculas", title: "inCinemas" },
@@ -1087,7 +1091,7 @@ export async function screen({ state }) {
     // el tipo de un título por la primera fila en que aparece; aquí eso no aplica, así que manda el interés:
     // tendencias y mejor valoradas arriba, y lo temático después.
     const ORDEN_PANTALLA = [
-      "rpdb-trend-movies", "rpdb-trend-shows", "rpdb-top-movies", "rpdb-top-shows",
+      "rpdb-trend-movies", "rpdb-trend-shows", "rpdb-pop-movies", "rpdb-pop-shows", "rpdb-top-movies", "rpdb-top-shows",
       "rpdb-cinema", "rpdb-on-air", "rpdb-upcoming",
       "rpdb-latam", "rpdb-classics",
       "rpdb-anime", "rpdb-docs", "rpdb-kids", "rpdb-doramas",
